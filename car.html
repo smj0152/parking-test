@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>내 차 위치 · NEOVISION</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --green:#114336; --green-tint:#E7F1EC; --ink:#212121; --sub:#505755; --muted:#8A8D8C;
+    --line:#E0E0E0; --border:#AEAEAE; --bg:#F5F6F6; --white:#fff;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;font-weight:400;line-height:1.5}
+  ::selection{background:var(--green-tint);color:var(--green)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--white);border-bottom:1px solid var(--line)}
+  .logo{font-weight:500;letter-spacing:-.01em;font-size:17px}
+  .test{font-size:13px;color:var(--sub);background:var(--bg);border-radius:999px;padding:4px 10px}
+  main{max-width:520px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px}
+  .ticket{background:var(--green-tint);border-radius:16px;padding:22px 20px 20px;position:relative}
+  .plate{display:inline-flex;align-items:center;gap:10px;background:var(--white);border:3px solid var(--ink);border-radius:10px;padding:6px 18px;font-size:24px}
+  .plate .front{color:var(--sub)} .plate .back{color:var(--green);font-weight:500}
+  h1{margin:14px 0 4px;font-size:32px;font-weight:500;color:var(--green);letter-spacing:-.02em;line-height:1.25}
+  .meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--sub);font-size:16px}
+  .meta b{font-weight:500;color:var(--ink)}
+  .card{background:var(--white);border-radius:16px;padding:18px}
+  h2{margin:0 0 12px;font-size:19px;font-weight:500}
+  .map{width:100%;height:auto;display:block;background:var(--bg);border-radius:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:14px;color:var(--sub)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--green)}
+  .dash{width:22px;border-top:3px dashed var(--green)}
+  .core{width:14px;height:11px;border-radius:2px;background:#505755}
+  ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  ol li{display:flex;gap:12px;align-items:flex-start;font-size:17px}
+  ol .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--white);display:grid;place-items:center;font-size:15px;font-weight:500}
+  .fee{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;color:var(--sub)}
+  .fee strong{font-size:26px;font-weight:500;color:var(--green)}
+  .note{font-size:14px;color:var(--sub);margin:8px 0 0}
+  .err{background:var(--white);border:2px solid #D93025;border-radius:16px;padding:18px;color:#D93025;font-size:17px}
+  footer{font-size:13px;color:var(--sub);text-align:center}
+</style>
+</head>
+<body>
+<header><span class="logo">NEOVISION</span><span class="test">테스트 페이지</span></header>
+<main id="app"></main>
+<footer>이 페이지는 연동 테스트용 예시예요. 주차 위치와 요금은 실제와 달라요.</footer>
+<script>
+// ---- 예시 데이터: B2 단순화 도면 (키오스크 지도와 같은 좌표) ----
+const PLAN={
+  outer:'612,48 1400,48 1400,282 1530,282 1530,600 1665,600 1665,1540 310,1540 310,600 612,600',
+  blocks:[[760,250,1245,330,'h','acc',''],[675,395,755,435,'v','n','G'],[675,465,755,585,'v','n','G'],[885,430,1245,510,'h','n','G'],[885,530,1135,612,'h','ev','G'],[1160,530,1245,610,'h','n','G'],[318,770,400,880,'v','n','A'],[318,905,400,1030,'v','ev','A'],[318,1055,400,1175,'v','n','A'],[318,1195,400,1305,'v','n','A'],[525,720,740,800,'h','n','B'],[525,815,740,892,'h','n','B'],[920,720,1135,800,'h','n','B'],[920,815,1135,892,'h','n','B'],[525,995,1000,1072,'h','n','C'],[525,1165,740,1245,'h','n','D'],[525,1245,740,1325,'h','n','D'],[920,1165,1000,1245,'h','n','D'],[920,1245,1000,1325,'h','n','D'],[1145,950,1255,1170,'v','ev','E'],[1145,1200,1275,1320,'h','ev','E'],[1278,1250,1390,1330,'h','n','E'],[520,1425,1610,1505,'h','n','F']],
+  noPark:[[1295,940,1405,1035],[1295,1045,1405,1120],[1525,785,1630,960],[1525,965,1630,1140]],
+  cores:[[930,50,1265,190],[740,725,920,895],[1228,725,1410,890],[740,1165,920,1330],[1520,1165,1665,1320]],
+  rooms:[[620,50,895,190],[1270,50,1395,190],[620,250,735,370],[1395,290,1530,600],[515,495,620,600]],
+  labels:{A:[359,735],B:[632,705],G:[860,470],C:[560,1033],D:[632,1360],E:[1200,1185],F:[1065,1395]}
+};
+const SPOTS={ // 구역별 예시 자리와 가는 길
+  C:{at:[800,1033],route:'M1010 192 L1010 370 L1258 370 L1258 660 L1180 660 L1180 940 L800 940 L800 1000',
+     steps:['엘리베이터를 타고 B2로 내려가세요','내려서 오른쪽 통로로 가세요','C구역 기둥 앞까지 오면 도착이에요']},
+  A:{at:[359,960],route:'M1010 192 L1010 370 L820 370 L820 660 L460 660 L460 960 L400 960',
+     steps:['엘리베이터를 타고 B2로 내려가세요','내려서 왼쪽 통로를 따라 쭉 가세요','왼쪽 벽 쪽 A구역이에요']},
+  E:{at:[1200,1060],route:'M1010 192 L1010 370 L1258 370 L1258 660 L1180 660 L1180 1060 L1145 1060',
+     steps:['엘리베이터를 타고 B2로 내려가세요','내려서 오른쪽 통로로 가세요','전기차 충전 구역(E구역)이에요']}
+};
+function planSvg(zone){
+  const P=PLAN, s=[];
+  s.push(`<svg class="map" viewBox="290 30 1390 1525" role="img" aria-label="B2 주차장 지도. ${zone}구역에 내 차가 있어요." xmlns="http://www.w3.org/2000/svg">`);
+  s.push(`<polygon points="${P.outer}" fill="#fff" stroke="#8A8D8C" stroke-width="5" stroke-linejoin="round"/>`);
+  s.push(`<path d="M612 340 A252 260 0 0 0 360 600 L515 600 A97 105 0 0 1 612 495 Z" fill="#EAEBEB" stroke="#8A8D8C" stroke-width="3"/>`);
+  P.rooms.forEach(([a,b,c,d])=>s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" fill="#EAEBEB"/>`));
+  P.noPark.forEach(([a,b,c,d])=>s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" fill="#F5F6F6" stroke="#AEAEAE" stroke-width="2"/><path d="M${a} ${b}L${c} ${d}M${c} ${b}L${a} ${d}" stroke="#C8CACA" stroke-width="2"/>`));
+  P.blocks.forEach(([a,b,c,d,dir,k,z])=>{const hl=z===zone;
+    s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" fill="${hl?'#E7F1EC':k==='acc'?'#EEF0F0':'#F5F6F6'}" stroke="${hl?'#114336':'#AEAEAE'}" stroke-width="${hl?6:2}"/>`);
+    if(dir==='h'){for(let x=a+40;x<c-10;x+=40)s.push(`<path d="M${x} ${b}V${d}" stroke="${hl?'#5E9C83':'#D4D6D6'}" stroke-width="2"/>`);}
+    else{for(let y=b+40;y<d-10;y+=40)s.push(`<path d="M${a} ${y}H${c}" stroke="#D4D6D6" stroke-width="2"/>`);}
+  });
+  P.cores.forEach(([a,b,c,d])=>s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" rx="6" fill="#505755"/>`));
+  s.push(`<text x="1097" y="132" text-anchor="middle" font-size="44" font-weight="500" fill="#fff" font-family="Pretendard,sans-serif">엘리베이터</text>`);
+  for(const [z,[x,y]] of Object.entries(P.labels)){const hl=z===zone;
+    s.push(`<circle cx="${x}" cy="${y}" r="34" fill="${hl?'#114336':'#fff'}" stroke="#114336" stroke-width="4"/><text x="${x}" y="${y+15}" text-anchor="middle" font-size="42" font-weight="500" fill="${hl?'#fff':'#114336'}" font-family="Pretendard,sans-serif">${z}</text>`);}
+  const sp=SPOTS[zone];
+  if(sp){
+    s.push(`<path d="${sp.route}" fill="none" stroke="#114336" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="28 20"/>`);
+    s.push(`<circle cx="1010" cy="200" r="18" fill="#114336" stroke="#fff" stroke-width="6"/>`);
+    const [cx,cy]=sp.at;
+    s.push(`<g transform="translate(${cx-60} ${cy-60}) scale(5)"><circle cx="12" cy="12" r="11" fill="#114336" stroke="#fff" stroke-width="1.2"/><path d="M7 12.5l1-2.6A1.3 1.3 0 0 1 9.2 9h5.6a1.3 1.3 0 0 1 1.2.9l1 2.6" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="6" y="12.5" width="12" height="3.6" rx="1" fill="none" stroke="#fff" stroke-width="1.1"/></g>`);
+  }
+  s.push('</svg>');
+  return s.join('');
+}
+// ---- 주소에서 값 읽기: car.html?p=12가3456&f=B2&z=C&n=18&t=10:24 ----
+const q=new URLSearchParams(location.search);
+const raw={p:q.get('p')||'',f:q.get('f')||'',z:(q.get('z')||'').toUpperCase(),n:q.get('n')||'',t:q.get('t')||''};
+const app=document.getElementById('app');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e;};
+const plateOk=/^[0-9]{2,3}[가-힣][0-9]{4}$/.test(raw.p);
+if(!plateOk||!raw.z){
+  const e=el('div','err','주차 정보를 읽지 못했어요. 키오스크의 QR을 다시 찍어 주세요.');
+  app.appendChild(e);
+}else{
+  const front=raw.p.slice(0,-4), back=raw.p.slice(-4);
+  const floor=/^B?[0-9]{1,2}$/i.test(raw.f)?raw.f.toUpperCase():'B2';
+  const num=/^[0-9]{1,3}$/.test(raw.n)?raw.n:'';
+  const time=/^[0-2][0-9]:[0-5][0-9]$/.test(raw.t)?raw.t:'';
+  const zone=/^[A-G]$/.test(raw.z)?raw.z:'C';
+  document.title=`${floor} ${zone}구역 · 내 차 위치`;
+  // ticket
+  const t=el('section','ticket'); t.setAttribute('aria-label','내 차 위치');
+  const pl=el('div','plate'); pl.setAttribute('aria-label','차량 번호 '+raw.p);
+  pl.append(el('span','front',front), el('span','back',back));
+  const h=el('h1',null,`${floor} · ${zone}구역${num?' '+num+'번':''}`);
+  const meta=el('div','meta');
+  if(time){const m=el('span'); m.append('입차 ', el('b',null,'오늘 '+time)); meta.append(m);
+    const [hh,mm]=time.split(':').map(Number); const now=new Date(); let mins=now.getHours()*60+now.getMinutes()-(hh*60+mm); if(mins<0)mins+=1440;
+    const d=el('span'); d.append('주차 ', el('b',null,`${Math.floor(mins/60)}시간 ${mins%60}분`)); meta.append(d);
+    t.dataset.mins=mins;}
+  t.append(pl,h,meta); app.append(t);
+  // map
+  const mc=el('section','card'); mc.append(el('h2',null,`${floor} 주차장 지도`));
+  const holder=el('div'); holder.innerHTML=planSvg(zone); mc.append(holder);
+  const lg=el('div','legend');
+  [['dot','내 차'],['dash','가는 길'],['core','엘리베이터 · 계단']].forEach(([c,l])=>{const s=el('span'); s.append(el('i',c),l); lg.append(s);});
+  mc.append(lg, el('p','note','지도와 구역 이름은 테스트용 예시예요.')); app.append(mc);
+  // steps
+  const sc=el('section','card'); sc.append(el('h2',null,'가는 길'));
+  const ol=el('ol'); (SPOTS[zone]?SPOTS[zone].steps:['엘리베이터를 타고 '+floor+'로 내려가세요',zone+'구역 표지판을 따라가세요']).forEach((s,i)=>{const li=el('li'); li.append(el('span','n',String(i+1)), el('span',null,s)); ol.append(li);});
+  sc.append(ol); app.append(sc);
+  // fee (예시 요금: 30분 무료, 이후 10분당 1,000원)
+  if(t.dataset.mins){const mins=+t.dataset.mins; const fee=Math.max(0,Math.ceil((mins-30)/10))*1000;
+    const fc=el('section','card'); fc.append(el('h2',null,'예상 주차 요금'));
+    const row=el('div','fee'); row.append(el('span',null,'지금 나가면'), el('strong',null,fee.toLocaleString('ko-KR')+'원'));
+    fc.append(row, el('p','note','예시 요금이에요 (30분 무료, 이후 10분에 1,000원). 구매 영수증이 있으면 정산할 때 할인돼요.')); app.append(fc);}
+}
+</script>
+</body>
+</html>

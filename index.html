@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>키오스크 테스트 · 휴대폰으로 주차 위치 보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--green:#114336;--green-tint:#E7F1EC;--ink:#212121;--sub:#505755;--line:#E0E0E0;--border:#AEAEAE;--bg:#F5F6F6;--red:#D93025}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif;line-height:1.5}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:16px 32px;display:flex;justify-content:space-between;align-items:center}
+  header b{font-weight:500;font-size:20px} header span{color:var(--sub)}
+  main{max-width:1200px;margin:0 auto;padding:32px;display:grid;grid-template-columns:1fr 1.1fr;gap:32px}
+  h1{font-size:28px;font-weight:500;margin:0 0 6px} p{margin:0;color:var(--sub)}
+  .cars{display:grid;gap:12px;margin-top:20px}
+  .car{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:72px;padding:12px 20px;background:#fff;border:2px solid var(--line);border-radius:16px;font:inherit;font-size:18px;color:inherit;cursor:pointer;text-align:left}
+  .car[aria-pressed="true"]{border-color:var(--green);background:var(--green-tint)}
+  .car:focus-visible,.open:focus-visible{outline:4px solid var(--green);outline-offset:3px}
+  .plate{display:inline-flex;gap:8px;white-space:nowrap;flex:none;background:#fff;border:3px solid var(--ink);border-radius:8px;padding:2px 12px}
+  .plate .f{color:var(--sub)} .plate .b{color:var(--green);font-weight:500}
+  .ticket{background:var(--green-tint);border-radius:16px;padding:28px;display:grid;gap:16px}
+  .loc{font-size:34px;font-weight:500;color:var(--green);letter-spacing:-.02em}
+  .qrrow{display:flex;flex-wrap:wrap;gap:24px;align-items:center;background:#fff;border-radius:16px;padding:20px}
+  .qrrow img{width:220px;height:220px;flex:none;image-rendering:pixelated}
+  .qrrow>div{flex:1 1 240px;min-width:0}
+  .qrrow strong{display:block;font-size:20px;font-weight:500;margin-bottom:6px}
+  .url{font-size:13px;color:var(--sub);word-break:break-all;margin-top:8px}
+  .open{display:inline-block;margin-top:10px;color:var(--green);font-weight:500}
+  .warn{border:2px solid var(--red);color:var(--red);background:#fff;border-radius:12px;padding:12px 16px;font-size:15px}
+  @media (max-width:1000px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><b>NEOVISION</b><span>키오스크 테스트 · 내 차 찾기</span></header>
+<main>
+  <section>
+    <h1>내 차를 골라 주세요</h1>
+    <p>3456으로 찾은 차량 3대 (테스트 예시)</p>
+    <div class="cars" id="cars"></div>
+  </section>
+  <section class="ticket" aria-live="polite">
+    <div id="plate"></div>
+    <div class="loc" id="loc"></div>
+    <p id="in"></p>
+    <div class="qrrow">
+      <img id="qr" alt="휴대폰으로 주차 위치를 여는 QR 코드">
+      <div>
+        <strong>휴대폰 카메라로 찍으면<br>주차 위치가 휴대폰에 열려요</strong>
+        <p>앱 설치 없이 바로 볼 수 있어요</p>
+        <a class="open" id="open" target="_blank" rel="noopener">이 PC에서 휴대폰 화면 미리 보기</a>
+        <div class="url" id="url"></div>
+      </div>
+    </div>
+    <div class="warn" id="warn" hidden>지금은 PC 파일로 열려 있어서 휴대폰에서 QR 주소가 열리지 않아요. 공개 주소(GitHub Pages)에 올린 뒤 그 주소로 이 페이지를 열어 주세요.</div>
+  </section>
+</main>
+<script>
+const CARS=[
+  {p:'12가3456',f:'B2',z:'C',n:'18',t:'10:24'},
+  {p:'34나3456',f:'B2',z:'A',n:'05',t:'11:02'},
+  {p:'56다3456',f:'B2',z:'E',n:'31',t:'12:47'}
+];
+const $=id=>document.getElementById(id);
+const plateEl=p=>{const s=document.createElement('span'); s.className='plate'; const f=document.createElement('span'); f.className='f'; f.textContent=p.slice(0,-4); const b=document.createElement('span'); b.className='b'; b.textContent=p.slice(-4); s.append(f,b); return s;};
+function select(i){
+  const c=CARS[i];
+  document.querySelectorAll('.car').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  $('plate').replaceChildren(plateEl(c.p));
+  $('loc').textContent=`${c.f} · ${c.z}구역 ${c.n}번`;
+  $('in').textContent=`입차 오늘 ${c.t}`;
+  const u=new URL('car.html',location.href);
+  u.search=new URLSearchParams(c).toString();
+  const url=u.toString();
+  // 외부 QR 생성 사이트(api.qrserver.com)에 주소를 보내 QR 그림을 받음
+  $('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=8&data='+encodeURIComponent(url);
+  $('open').href=url; $('url').textContent=url;
+}
+CARS.forEach((c,i)=>{const b=document.createElement('button'); b.className='car'; b.type='button';
+  const l=document.createElement('span'); l.append(plateEl(c.p));
+  const r=document.createElement('span'); r.textContent=`${c.f} · ${c.z}구역 ${c.n}번 · 입차 ${c.t}`;
+  b.append(l,r); b.addEventListener('click',()=>select(i)); $('cars').append(b);});
+$('warn').hidden=location.protocol!=='file:';
+select(0);
+</script>
+</body>
+</html>
