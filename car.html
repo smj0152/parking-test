@@ -37,8 +37,6 @@
   ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
   ol li{display:flex;gap:12px;align-items:flex-start;font-size:17px}
   ol .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--white);display:grid;place-items:center;font-size:15px;font-weight:500}
-  .fee{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;color:var(--sub)}
-  .fee strong{font-size:26px;font-weight:500;color:var(--green)}
   .note{font-size:14px;color:var(--sub);margin:8px 0 0}
   .err{background:var(--white);border:2px solid #D93025;border-radius:16px;padding:18px;color:#D93025;font-size:17px}
   footer{font-size:13px;color:var(--sub);text-align:center}
@@ -47,7 +45,7 @@
 <body>
 <header><span class="logo">NEOVISION</span><span class="test">테스트 페이지</span></header>
 <main id="app"></main>
-<footer>이 페이지는 연동 테스트용 예시예요. 주차 위치와 요금은 실제와 달라요.</footer>
+<footer>이 페이지는 연동 테스트용 예시예요. 주차 위치는 실제와 달라요.</footer>
 <script>
 // ---- 예시 데이터: B2 단순화 도면 (키오스크 지도와 같은 좌표) ----
 const PLAN={
@@ -129,11 +127,6 @@ if(!plateOk||!raw.z){
   const sc=el('section','card'); sc.append(el('h2',null,'가는 길'));
   const ol=el('ol'); (SPOTS[zone]?SPOTS[zone].steps:['엘리베이터를 타고 '+floor+'로 내려가세요',zone+'구역 표지판을 따라가세요']).forEach((s,i)=>{const li=el('li'); li.append(el('span','n',String(i+1)), el('span',null,s)); ol.append(li);});
   sc.append(ol); app.append(sc);
-  // fee (예시 요금: 30분 무료, 이후 10분당 1,000원)
-  if(t.dataset.mins){const mins=+t.dataset.mins; const fee=Math.max(0,Math.ceil((mins-30)/10))*1000;
-    const fc=el('section','card'); fc.append(el('h2',null,'예상 주차 요금'));
-    const row=el('div','fee'); row.append(el('span',null,'지금 나가면'), el('strong',null,fee.toLocaleString('ko-KR')+'원'));
-    fc.append(row, el('p','note','예시 요금이에요 (30분 무료, 이후 10분에 1,000원). 구매 영수증이 있으면 정산할 때 할인돼요.')); app.append(fc);}
 }
 </script>
 </body>
