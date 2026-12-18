@@ -47,48 +47,76 @@
 <main id="app"></main>
 <footer>이 페이지는 연동 테스트용 예시예요. 주차 위치는 실제와 달라요.</footer>
 <script>
-// ---- 예시 데이터: B2 단순화 도면 (키오스크 지도와 같은 좌표) ----
-const PLAN={
-  outer:'612,48 1400,48 1400,282 1530,282 1530,600 1665,600 1665,1540 310,1540 310,600 612,600',
-  blocks:[[760,250,1245,330,'h','acc',''],[675,395,755,435,'v','n','G'],[675,465,755,585,'v','n','G'],[885,430,1245,510,'h','n','G'],[885,530,1135,612,'h','ev','G'],[1160,530,1245,610,'h','n','G'],[318,770,400,880,'v','n','A'],[318,905,400,1030,'v','ev','A'],[318,1055,400,1175,'v','n','A'],[318,1195,400,1305,'v','n','A'],[525,720,740,800,'h','n','B'],[525,815,740,892,'h','n','B'],[920,720,1135,800,'h','n','B'],[920,815,1135,892,'h','n','B'],[525,995,1000,1072,'h','n','C'],[525,1165,740,1245,'h','n','D'],[525,1245,740,1325,'h','n','D'],[920,1165,1000,1245,'h','n','D'],[920,1245,1000,1325,'h','n','D'],[1145,950,1255,1170,'v','ev','E'],[1145,1200,1275,1320,'h','ev','E'],[1278,1250,1390,1330,'h','n','E'],[520,1425,1610,1505,'h','n','F']],
-  noPark:[[1295,940,1405,1035],[1295,1045,1405,1120],[1525,785,1630,960],[1525,965,1630,1140]],
-  cores:[[930,50,1265,190],[740,725,920,895],[1228,725,1410,890],[740,1165,920,1330],[1520,1165,1665,1320]],
-  rooms:[[620,50,895,190],[1270,50,1395,190],[620,250,735,370],[1395,290,1530,600],[515,495,620,600]],
-  labels:{A:[359,735],B:[632,705],G:[860,470],C:[560,1033],D:[632,1360],E:[1200,1185],F:[1065,1395]}
+/* ===== 주차장 도면 (층별안내와 같은 건물 모양, 좌표 3380×1220) ===== */
+const PARK_W=43,PARK_H=80;
+/* 주차 구역. 자리 번호는 적힌 순서대로 1번부터 매겨집니다. [x, y, 칸 수, 통로 쪽(아래 b·위 t·오른쪽 r·왼쪽 l), 통로(1 위·2 가운데·3 아래)] */
+const PARK_ZONES={
+ A:{c:'#DCE0D7',at:[[372,284]],b:[[345,155,15,'b',1],[290,592,4,'r',2]]},
+ B:{c:'#E6E2DA',at:[[1474,294]],b:[[1415,174,9,'b',1],[20,16,16,'s',1]]},
+ C:{c:'#DDE4DE',at:[[412,520]],b:[[460,440,20,'t',1],[460,520,20,'b',2]]},
+ D:{c:'#EFE6D6',at:[[412,820]],b:[[460,740,20,'t',2],[460,820,20,'b',3]]},
+ E:{c:'#DCE0D7',at:[[2268,474]],b:[[1836,440,9,'t',1],[1836,520,9,'b',2],[2757,395,4,'l',2]]},
+ F:{c:'#ECE7DC',at:[[1322,1068],[1840,1068]],b:[[590,1046,16,'t',3],[1880,1046,16,'t',3]]},
+ G:{c:'#DDE4DE',at:[[2526,774]],b:[[1836,740,15,'t',2],[1836,820,15,'b',3]]}
 };
-const SPOTS={ // 구역별 예시 자리와 가는 길
-  C:{at:[800,1033],route:'M1010 192 L1010 370 L1258 370 L1258 660 L1180 660 L1180 940 L800 940 L800 1000',
-     steps:['엘리베이터를 타고 B2로 내려가세요','내려서 오른쪽 통로로 가세요','C구역 기둥 앞까지 오면 도착이에요']},
-  A:{at:[359,960],route:'M1010 192 L1010 370 L820 370 L820 660 L460 660 L460 960 L400 960',
-     steps:['엘리베이터를 타고 B2로 내려가세요','내려서 왼쪽 통로를 따라 쭉 가세요','왼쪽 벽 쪽 A구역이에요']},
-  E:{at:[1200,1060],route:'M1010 192 L1010 370 L1258 370 L1258 660 L1180 660 L1180 1060 L1145 1060',
-     steps:['엘리베이터를 타고 B2로 내려가세요','내려서 오른쪽 통로로 가세요','전기차 충전 구역(E구역)이에요']}
-};
-function planSvg(zone){
-  const P=PLAN, s=[];
-  s.push(`<svg class="map" viewBox="290 30 1390 1525" role="img" aria-label="B2 주차장 지도. ${zone}구역에 내 차가 있어요." xmlns="http://www.w3.org/2000/svg">`);
-  s.push(`<polygon points="${P.outer}" fill="#fff" stroke="#8A8D8C" stroke-width="5" stroke-linejoin="round"/>`);
-  s.push(`<path d="M612 340 A252 260 0 0 0 360 600 L515 600 A97 105 0 0 1 612 495 Z" fill="#EAEBEB" stroke="#8A8D8C" stroke-width="3"/>`);
-  P.rooms.forEach(([a,b,c,d])=>s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" fill="#EAEBEB"/>`));
-  P.noPark.forEach(([a,b,c,d])=>s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" fill="#F5F6F6" stroke="#AEAEAE" stroke-width="2"/><path d="M${a} ${b}L${c} ${d}M${c} ${b}L${a} ${d}" stroke="#C8CACA" stroke-width="2"/>`));
-  P.blocks.forEach(([a,b,c,d,dir,k,z])=>{const hl=z===zone;
-    s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" fill="${hl?'#E7F1EC':k==='acc'?'#EEF0F0':'#F5F6F6'}" stroke="${hl?'#114336':'#AEAEAE'}" stroke-width="${hl?6:2}"/>`);
-    if(dir==='h'){for(let x=a+40;x<c-10;x+=40)s.push(`<path d="M${x} ${b}V${d}" stroke="${hl?'#5E9C83':'#D4D6D6'}" stroke-width="2"/>`);}
-    else{for(let y=b+40;y<d-10;y+=40)s.push(`<path d="M${a} ${y}H${c}" stroke="#D4D6D6" stroke-width="2"/>`);}
-  });
-  P.cores.forEach(([a,b,c,d])=>s.push(`<rect x="${a}" y="${b}" width="${c-a}" height="${d-b}" rx="6" fill="#505755"/>`));
-  s.push(`<text x="1097" y="132" text-anchor="middle" font-size="44" font-weight="500" fill="#fff" font-family="Pretendard,sans-serif">엘리베이터</text>`);
-  for(const [z,[x,y]] of Object.entries(P.labels)){const hl=z===zone;
-    s.push(`<circle cx="${x}" cy="${y}" r="34" fill="${hl?'#114336':'#fff'}" stroke="#114336" stroke-width="4"/><text x="${x}" y="${y+15}" text-anchor="middle" font-size="42" font-weight="500" fill="${hl?'#fff':'#114336'}" font-family="Pretendard,sans-serif">${z}</text>`);}
-  const sp=SPOTS[zone];
-  if(sp){
-    s.push(`<path d="${sp.route}" fill="none" stroke="#114336" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="28 20"/>`);
-    s.push(`<circle cx="1010" cy="200" r="18" fill="#114336" stroke="#fff" stroke-width="6"/>`);
-    const [cx,cy]=sp.at;
-    s.push(`<g transform="translate(${cx-60} ${cy-60}) scale(5)"><circle cx="12" cy="12" r="11" fill="#114336" stroke="#fff" stroke-width="1.2"/><path d="M7 12.5l1-2.6A1.3 1.3 0 0 1 9.2 9h5.6a1.3 1.3 0 0 1 1.2.9l1 2.6" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="6" y="12.5" width="12" height="3.6" rx="1" fill="none" stroke="#fff" stroke-width="1.1"/></g>`);
-  }
-  s.push('</svg>');
-  return s.join('');
+const PARK_AISLE={1:350,2:670,3:972},PARK_LIFT=[1283,322],PARK_TILT=14.63*Math.PI/180;
+const PARK_SHELL='M319.9 136.7H1061.4L1285.7 35.4L1469 158.6H1843.9L2651 369.2H2853.5V1162.7H1874L1824.7 1113.4H1354.1L1304.9 1162.7H328.1V880.9L267.9 785.1V577.2L319.9 486.9Z';
+function parkSpot(z,n){
+ let k=Math.max(1,+n||1)-1;
+ const list=PARK_ZONES[z].b;
+ const b=list.find(b=>k<b[2]||(k-=b[2],false))||(k=0,list[0]);
+ const [x,y,,side,aisle]=b,m=k*PARK_W+PARK_W/2,ay=PARK_AISLE[aisle],L=PARK_LIFT;
+ if(side==='s'){ // 기울어진 벽을 따라 놓인 자리
+  const p=(u,v)=>[Math.round(1843.9+u*Math.cos(PARK_TILT)-v*Math.sin(PARK_TILT)),Math.round(158.6+u*Math.sin(PARK_TILT)+v*Math.cos(PARK_TILT))];
+  return {at:p(x+m,y+PARK_H/2),tag:-1,path:[L,[L[0],ay],[1800,ay],p(x+m,y+PARK_H+60),p(x+m,y+PARK_H)]};
+ }
+ const col=side==='l'||side==='r',at=col?[x+PARK_H/2,y+m]:[x+m,y+PARK_H/2];
+ const end=col?[[side==='r'?x+PARK_H+36:x-40,ay],[side==='r'?x+PARK_H+36:x-40,at[1]],[side==='r'?x+PARK_H:x,at[1]]]:[[at[0],ay],[at[0],side==='b'?y+PARK_H:y]];
+ const cx=at[0]<1578?1378:1776;
+ return {at,tag:aisle===1?(at[0]<1000?1:-1):(at[0]<1578||at[0]>2300?-1:1),path:aisle===1?[L,[L[0],ay],...end]:[L,[L[0],350],[cx,350],[cx,ay],...end]};
+}
+/* car={z,n,plate} 내 차(없으면 층 도면만), focus 강조할 시설, big 글자를 크게 */
+function parkArt(car,focus,big){
+ const T=(x,y,t,s,c='#212121')=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" style="font-size:${s}px;font-weight:500;fill:${c}">${t}</text>`;
+ const fs=big?46:34,hit=car&&parkSpot(car.z,car.n);
+ let o=`<clipPath id="parkShell"><path d="${PARK_SHELL}"/></clipPath><path d="${PARK_SHELL}" fill="#fff"/><path d="${PARK_SHELL}" clip-path="url(#parkShell)" fill="none" stroke="#D7D2C9" stroke-width="30"/><path d="${PARK_SHELL}" fill="none" stroke="#ACA9A0" stroke-width="5.5" stroke-linejoin="round"/>`;
+ for(const[z,Z]of Object.entries(PARK_ZONES)){
+  const on=car&&car.z===z;let k=0;
+  Z.b.forEach(([x,y,c,side])=>{
+   const col=side==='l'||side==='r',w=col?PARK_H:c*PARK_W,h=col?c*PARK_W:PARK_H;let d='';
+   for(let i=1;i<c;i++)d+=col?`M${x} ${y+i*PARK_W}h${w}`:`M${x+i*PARK_W} ${y}v${h}`;
+   const mine=on&&+car.n>k&&+car.n<=k+c?+car.n-k-1:-1;k+=c;
+   o+=`<g${side==='s'?' transform="translate(1843.9 158.6) rotate(14.63)"':''}><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${on?'#CFE3D9':Z.c}"/><path d="${d}" stroke="${on?'#5E9C83':'#B5B8B0'}" stroke-width="2.5"/>${mine<0?'':`<rect x="${col?x:x+mine*PARK_W}" y="${col?y+mine*PARK_W:y}" width="${col?w:PARK_W}" height="${col?PARK_W:h}" fill="#114336"/>`}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${on?'#114336':'#A7ABA3'}" stroke-width="${on?6:3}"/></g>`});
+ }
+ // 장애인 주차 (엘리베이터 바로 옆)
+ o+=`<rect x="1000" y="155" width="150" height="80" fill="#EAEBEB" stroke="#A7ABA3" stroke-width="3"/><path d="M1050 155v80M1100 155v80" stroke="#B5B8B0" stroke-width="2.5"/>`+T(big?1040:1060,big?270:258,'장애인 주차',big?45:32,'#505755');
+ // 주차할 수 없는 곳
+ for(const x of [1392,1532,1672])o+=`<path d="M${x} 1020h116v72h-116zl116 72m0-72l-116 72" fill="#F5F6F6" stroke="#AEAEAE" stroke-width="2.5"/>`;
+ // 엘리베이터·에스컬레이터·계단: 층별안내와 같은 자리
+ const core=(x,y,w,h,t,s=fs)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#505755"/>`+[].concat(t).map((l,i,a)=>T(x+w/2,y+h/2+(i-(a.length-1)/2)*s*1.2,l,s,'#fff')).join('');
+ o+=core(1170,170,226,142,'엘리베이터',big?46:36)+core(2590,600,226,180,'엘리베이터',big?46:36)+core(1441,556,274,142,'에스컬레이터',big?46:36)+core(370,984,194,165,['비상','계단'])+core(2600,984,194,165,['비상','계단']);
+ for(const[z,Z]of Object.entries(PARK_ZONES)){const on=car&&car.z===z;Z.at.forEach(([x,y])=>o+=`<circle cx="${x}" cy="${y}" r="33" fill="${on?'#114336':'#fff'}" stroke="#114336" stroke-width="4"/>`+T(x,y+1,z,44,on?'#fff':'#114336'))}
+ const box={엘리베이터:[[1170,170,226,142],[2590,600,226,180]],비상구:[[370,984,194,165],[2600,984,194,165]]}[focus];
+ if(box)box.forEach(([x,y,w,h])=>o+=`<rect class="blink" x="${x-14}" y="${y-14}" width="${w+28}" height="${h+28}" rx="16" fill="none" stroke="#E00000" stroke-width="10"/>`);
+ if(hit){
+  const[x,y]=hit.at,s=big?1:.8,w=350*s,h=92*s,tx=x+hit.tag*(62*s+w/2+8);
+  o+=`<path class="park-way" d="M${hit.path.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#114336" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="24 20"/><circle cx="${PARK_LIFT[0]}" cy="${PARK_LIFT[1]}" r="18" fill="#114336" stroke="#fff" stroke-width="6"/>`+
+   `<g transform="translate(${x} ${y}) scale(${5*s}) translate(-12 -12)"><circle cx="12" cy="12" r="11" fill="#114336" stroke="#fff" stroke-width="1.2"/><path d="M7 12.5l1-2.6A1.3 1.3 0 0 1 9.2 9h5.6a1.3 1.3 0 0 1 1.2.9l1 2.6" fill="none" stroke="#fff" stroke-width="1.1"/><rect x="6" y="12.5" width="12" height="3.6" rx="1" fill="none" stroke="#fff" stroke-width="1.1"/></g>`+
+   (car.plate?`<rect x="${tx-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="12" fill="#fff" stroke="#212121" stroke-width="4"/>`+T(tx,y+2,car.plate,58*s,'#114336'):'');
+ }
+ return o;
+}
+/* 휴대폰처럼 좁은 화면: 엘리베이터에서 내 차까지만 크게 보여 줍니다 */
+function parkCrop(car){
+ const p=parkSpot(car.z,car.n),q=[...p.path,p.at,[p.at[0]+p.tag*420,p.at[1]],[1170,170],[1396,170]],xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);
+ let x=Math.min(...xs)-70,y=Math.min(...ys)-110,w=Math.max(...xs)+70-x,h=Math.max(...ys)+110-y;
+ if(h<w*.62){y-=(w*.62-h)/2;h=w*.62;if(y<0)y=0}
+ return [x,y,w,h].map(Math.round).join(' ');
+}
+const parkSteps=c=>['엘리베이터를 타고 '+c.f+'로 내려가세요','내려서 '+c.z+'구역 쪽으로 가세요',c.z+'구역 '+c.n+'번 자리에 있어요'];
+function planSvg(zone,n){
+  const car={z:zone,n:n||'1',plate:''};
+  return `<svg class="map" viewBox="${parkCrop(car)}" role="img" aria-label="주차장 지도. ${zone}구역에 내 차가 있어요." xmlns="http://www.w3.org/2000/svg">${parkArt(car,'',true)}</svg>`;
 }
 // ---- 주소에서 값 읽기: car.html?p=12가3456&f=B2&z=C&n=18&t=10:24 ----
 const q=new URLSearchParams(location.search);
@@ -119,13 +147,13 @@ if(!plateOk||!raw.z){
   t.append(pl,h,meta); app.append(t);
   // map
   const mc=el('section','card'); mc.append(el('h2',null,`${floor} 주차장 지도`));
-  const holder=el('div'); holder.innerHTML=planSvg(zone); mc.append(holder);
+  const holder=el('div'); holder.innerHTML=planSvg(zone,num); mc.append(holder);
   const lg=el('div','legend');
   [['dot','내 차'],['dash','가는 길'],['core','엘리베이터 · 계단']].forEach(([c,l])=>{const s=el('span'); s.append(el('i',c),l); lg.append(s);});
   mc.append(lg, el('p','note','지도와 구역 이름은 테스트용 예시예요.')); app.append(mc);
   // steps
   const sc=el('section','card'); sc.append(el('h2',null,'가는 길'));
-  const ol=el('ol'); (SPOTS[zone]?SPOTS[zone].steps:['엘리베이터를 타고 '+floor+'로 내려가세요',zone+'구역 표지판을 따라가세요']).forEach((s,i)=>{const li=el('li'); li.append(el('span','n',String(i+1)), el('span',null,s)); ol.append(li);});
+  const ol=el('ol'); (num?parkSteps({f:floor,z:zone,n:num}):['엘리베이터를 타고 '+floor+'로 내려가세요','내려서 '+zone+'구역 쪽으로 가세요']).forEach((s,i)=>{const li=el('li'); li.append(el('span','n',String(i+1)), el('span',null,s)); ol.append(li);});
   sc.append(ol); app.append(sc);
 }
 </script>
