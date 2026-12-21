@@ -113,10 +113,16 @@ function parkCrop(car){
  if(h<w*.62){y-=(w*.62-h)/2;h=w*.62;if(y<0)y=0}
  return [x,y,w,h].map(Math.round).join(' ');
 }
+/* 주차장 전체가 한눈에 보이게: 건물 전체 + 차량번호 표가 넘치면 그만큼 넓힙니다 */
+function parkFull(car){
+ let x0=250,y0=15,x1=2870,y1=1180;
+ if(car){const p=parkSpot(car.z,car.n),tx=p.at[0]+p.tag*(62+175+8);x0=Math.min(x0,tx-200);x1=Math.max(x1,tx+200)}
+ return [x0,y0,x1-x0,y1-y0].map(Math.round).join(' ');
+}
 const parkSteps=c=>['엘리베이터를 타고 '+c.f+'로 내려가세요','내려서 '+c.z+'구역 쪽으로 가세요',c.z+'구역 '+c.n+'번 자리에 있어요'];
 function planSvg(zone,n){
   const car={z:zone,n:n||'1',plate:''};
-  return `<svg class="map" viewBox="${parkCrop(car)}" role="img" aria-label="주차장 지도. ${zone}구역에 내 차가 있어요." xmlns="http://www.w3.org/2000/svg">${parkArt(car,'',true)}</svg>`;
+  return `<svg class="map" viewBox="${parkFull(car)}" role="img" aria-label="주차장 지도. ${zone}구역에 내 차가 있어요." xmlns="http://www.w3.org/2000/svg">${parkArt(car,'',true)}</svg>`;
 }
 // ---- 주소에서 값 읽기: car.html?p=12가3456&f=B2&z=C&n=18&t=10:24 ----
 const q=new URLSearchParams(location.search);
